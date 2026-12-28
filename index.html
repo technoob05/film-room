@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Phòng chiếu Tin Khoai</title>
+<meta property="og:title" content="Phòng chiếu Tin Khoai">
+<meta property="og:description" content="Phim xem thử, có mật khẩu.">
+<meta property="og:image" content="https://technoob05.github.io/film-room/share.jpg">
+<link rel="icon" href="khoai.png">
+<style>
+:root{--bg:#17130f;--card:#241d17;--ink:#fff4df;--mute:#c9b79c;--gold:#ffc53d;--line:#43362a}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+button,input{font:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.gate{min-height:100dvh;display:grid;place-content:center;justify-items:center;padding:24px;text-align:center}
+.gate img{width:150px;height:auto}
+h1{font-size:30px;line-height:1.2;margin:14px 0 4px;letter-spacing:-.01em}
+p{margin:0;color:var(--mute)}
+form{display:grid;gap:12px;width:min(320px,86vw);margin-top:22px}
+label{font-size:15px;text-align:left}
+input{width:100%;margin-top:6px;background:var(--card);border:2px solid var(--line);color:var(--ink);border-radius:12px;padding:13px 16px;font-size:20px}
+.go{background:var(--gold);color:#221600;border:0;border-radius:12px;padding:14px 18px;font-weight:700;cursor:pointer;min-height:50px}
+.go:active{transform:translateY(1px)}.go[disabled]{opacity:.6}
+.err{color:#ffb4a4;min-height:1.5em}
+.film{max-width:940px;margin:0 auto;padding:22px 18px 60px;display:grid;gap:26px}
+.stage{position:relative;background:#000;border-radius:16px;overflow:hidden;aspect-ratio:9/16;max-height:82dvh;width:100%;max-width:calc(82dvh*9/16);justify-self:center}
+.stage img,.stage video{width:100%;height:100%;object-fit:contain;display:block}
+.stage .go{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);white-space:nowrap;box-shadow:0 6px 30px #000a}
+.film h1{font-size:25px;margin:0 0 8px}
+.tag{color:var(--gold);font-weight:600}
+h2{font-size:18px;margin:26px 0 8px}
+ol{margin:0 0 16px;padding-left:22px}li{padding:4px 0}
+.quiet{background:none;border:2px solid var(--line);color:var(--ink);border-radius:12px;padding:11px 16px;cursor:pointer;min-height:48px}
+@media(min-width:800px){.film{grid-template-columns:minmax(0,auto) minmax(0,1fr);align-items:center;min-height:100dvh}.stage{width:calc(82dvh*9/16);max-width:46vw}}
+</style>
+<body>
+<main id="app"></main>
+<script type="module">
+const salted="6338c90827e64240dcd201f4fe2afc53",N=600000,app=document.querySelector("#app"),enc=new TextEncoder,dec=new TextDecoder;
+const salt=Uint8Array.from(salted.match(/../g),h=>parseInt(h,16));
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const slug=()=>decodeURIComponent(location.hash.slice(1));
+const fileOf=async s=>{const b=new Uint8Array(salt.length+enc.encode(s).length);b.set(salt);b.set(enc.encode(s),salt.length);return[...new Uint8Array(await crypto.subtle.digest("SHA-256",b))].map(x=>x.toString(16).padStart(2,"0")).join("").slice(0,16)};
+let K=null;
+const keyOf=async w=>crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",salt,iterations:N},await crypto.subtle.importKey("raw",enc.encode(w),"PBKDF2",false,["deriveKey"]),{name:"AES-GCM",length:256},false,["decrypt"]);
+const grab=async(u,step)=>{const r=await fetch(u,{cache:"no-cache"});if(!r.ok)throw Error(r.status==404?"missing":"net");const all=+r.headers.get("content-length");if(!step||!r.body)return new Uint8Array(await r.arrayBuffer());const got=[],rd=r.body.getReader();let n=0;for(;;){const{done,value}=await rd.read();if(done)break;got.push(value);n+=value.length;if(all)step(Math.min(99,Math.round(n/all*100)))}const o=new Uint8Array(n);let i=0;for(const g of got){o.set(g,i);i+=g.length}return o};
+const openBox=async(u,k,step)=>{const b=await grab(u,step);return crypto.subtle.decrypt({name:"AES-GCM",iv:b.slice(0,12)},k,b.slice(12))};
+const done={};
+window.LOAD=async(s,step)=>done[s]??=URL.createObjectURL(new Blob([await openBox(`v/${await fileOf(s)}.bin`,K,step)],{type:"video/mp4"}));
+const ASK=["Đoạn nào bạn muốn lướt qua?","Kể lại ý chính của phim bằng một câu.","Bạn có muốn gửi phim này cho ai không? Vì sao?"];
+function film(c,s){document.title=c.title;const note={posted:"Phim đã đăng trên ít nhất một mạng.",booked:"Đã hẹn giờ đăng, bạn xem trước nha.",waiting:"Đang chờ đặt lịch.",problem:"Có lượt đăng báo lỗi.",uncertain:"Chưa rõ lượt đăng đã thành công hay chưa.",manual:"Còn một bước đăng trong TikTok.",late:"Trễ lịch, chưa có xác nhận đăng.",submitted:"Đã gửi, chưa có link công khai.",hidden:"Bản này chưa công khai.",draft:"Bản nháp. Bạn xem thử, đừng chia sẻ ra ngoài nha."}[c.state];
+ app.innerHTML=`<article class="film"><div class="stage"><img src="${esc(c.thumb)}" alt=""><button class="go" id="play">▶ Xem phim</button></div><div><p class="tag">${note}</p><h1>${esc(c.title)}</h1><p>Giọng đọc trong phim do AI tạo.</p><h2>Xem xong, nhắn lại giúp mình:</h2><ol>${ASK.map(q=>`<li>${q}</li>`).join("")}</ol><button class="quiet" id="copy">Chép ba câu hỏi</button></div></article>`;
+ const b=app.querySelector("#play"),st=app.querySelector(".stage");
+ b.onclick=async()=>{b.disabled=true;b.textContent="Đang tải...";try{const u=await window.LOAD(s,p=>b.textContent=`Đang tải ${p}%`),v=document.createElement("video");v.controls=v.playsInline=true;v.poster=c.thumb;v.src=u;v.onloadedmetadata=()=>{if(v.videoWidth>v.videoHeight){st.style.aspectRatio="16/9";st.style.maxWidth="100%"}};st.replaceChildren(v);v.play().catch(()=>{})}catch{b.disabled=false;b.textContent="Mạng chậm, bấm thử lại"}};
+ app.querySelector("#copy").onclick=e=>navigator.clipboard.writeText(ASK.map((q,i)=>`${i+1}. ${q}`).join("\n")).then(()=>e.target.textContent="Đã chép, dán vô tin nhắn nha",()=>{})}
+async function enter(w){K=await keyOf(w);const s=slug();
+ if(s){const c=JSON.parse(dec.decode(await openBox(`v/${await fileOf(s)}.card.bin`,K)));localStorage.setItem("film-room",w);film(c,s)}
+ else{const h=dec.decode(await openBox("d.bin",K));localStorage.setItem("film-room",w);const L=window.LOAD;document.open();window.LOAD=L;document.write(h);document.close();window.LOAD=L}}
+const why=e=>e.message=="missing"?"Không thấy phim này. Bạn hỏi lại người gửi link nha.":e.message=="net"||e instanceof TypeError?"Mạng có vấn đề, thử lại nha.":"Mật khẩu chưa đúng, thử lại nha.";
+function gate(msg=""){app.innerHTML=`<section class="gate"><img src="khoai.png" alt="Tin Khoai" width="150"><h1>Phòng chiếu Tin Khoai</h1><p>Phim xem thử của Learning AI With Losers</p><form><label>Mật khẩu<input id="w" type="password" inputmode="numeric" autocomplete="current-password" required autofocus></label><button class="go">Vô xem</button><p class="err" role="alert">${msg}</p></form></section>`;
+ app.querySelector("form").onsubmit=async e=>{e.preventDefault();const b=app.querySelector(".go"),w=app.querySelector("#w").value.trim();b.disabled=true;b.textContent="Đang mở...";try{await enter(w)}catch(x){gate(why(x))}}}
+addEventListener("hashchange",()=>location.reload());
+const old=localStorage.getItem("film-room");
+if(old)enter(old).catch(e=>gate(e.message=="missing"||e.message=="net"?why(e):""));else gate();
+</script>
+</body>
+</html>
